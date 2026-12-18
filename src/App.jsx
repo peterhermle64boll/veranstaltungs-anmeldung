@@ -137,7 +137,7 @@ function Admin({ session, onSignOut }) {
         <div className="section-heading"><div><p className="eyebrow">ERGEBNISÜBERSICHT</p><h2>{selected.title}</h2><p className="muted">{selected.event_date ? new Date(selected.event_date+"T12:00:00").toLocaleDateString("de-DE") : "Kein Datum festgelegt"}</p></div><div className="inline-actions"><button className="secondary" onClick={()=>editEvent(selected)}><Pencil size={16}/> Bearbeiten</button><button className="secondary" onClick={()=>setSelected(null)}>Alle Veranstaltungen</button></div></div>
         <div className="share-box"><div><strong>Einladungslink</strong><p className="muted small-text">Diesen Link an alle Eingeladenen verschicken.</p><code>{shareUrl(selected)}</code></div><button className="secondary" onClick={()=>copy(shareUrl(selected))}><Copy size={16}/> Kopieren</button></div>
         <div className="stats"><div className="stat"><Users/><strong>{participants.length}</strong><span>Anmeldungen</span></div><div className="stat"><Users/><strong>{total}</strong><span>Personen insgesamt</span></div><div className="stat"><CalendarDays/><strong>{selected.is_open?"Offen":"Geschlossen"}</strong><span>Anmeldestatus</span></div></div>
-        <div className="section-heading compact"><div><h3>Teilnehmer</h3><p className="muted">E-Mail-Adressen werden nicht in der Teilnehmerliste gespeichert.</p></div><div className="inline-actions"><button className="secondary" onClick={()=>loadParticipants(selected)}><RefreshCw size={16}/> Aktualisieren</button><button className="secondary" onClick={()=>exportParticipants(selected)}><Download size={16}/> CSV exportieren</button></div></div>
+        <div className="section-heading compact"><div><h3>Teilnehmer</h3><p className="muted">Bei der Anmeldung werden keine E-Mail-Adressen abgefragt.</p></div><div className="inline-actions"><button className="secondary" onClick={()=>loadParticipants(selected)}><RefreshCw size={16}/> Aktualisieren</button><button className="secondary" onClick={()=>exportParticipants(selected)}><Download size={16}/> CSV exportieren</button></div></div>
         {participants.length===0 ? <div className="empty"><Users size={28}/><strong>Noch keine Anmeldungen</strong><span>Teile den Einladungslink, um Anmeldungen zu erhalten.</span></div> : <div className="table-wrap"><table><thead><tr><th>Name</th><th>Anzahl</th>{(selected.fields||[]).map(f=><th key={f.id}>{f.label}</th>)}<th>Eingetragen</th></tr></thead><tbody>{participants.map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td>{p.quantity}</td>{(selected.fields||[]).map(f=><td key={f.id}>{String(p.answers?.[f.id] ?? "–")}</td>)}<td>{new Date(p.created_at).toLocaleDateString("de-DE")}</td></tr>)}</tbody></table></div>}
       </section> : <div className="event-grid">
         {events.length===0 ? <div className="panel empty"><CalendarDays size={32}/><strong>Noch keine Veranstaltungen</strong><span>Lege deine erste Veranstaltung an.</span><button className="primary" onClick={newEvent}><Plus size={17}/> Veranstaltung anlegen</button></div> : events.map(ev=><article className="event-card" key={ev.id}>
@@ -169,14 +169,14 @@ function FieldEditor({field,onChange,onDelete}) {
 }
 
 function PublicSignup({slug,token,onBack}) {
-  const [event,setEvent] = useState(null); const [values,setValues] = useState({name:"",quantity:1,email:"",answers:{}});
+  const [event,setEvent] = useState(null); const [values,setValues] = useState({name:"",quantity:1,answers:{}});
   const [busy,setBusy] = useState(true); const [sending,setSending] = useState(false); const [error,setError] = useState(""); const [result,setResult] = useState(null);
   useEffect(()=>{ (async()=>{
     try {
       if(token) {
         const {data,error} = await supabase.functions.invoke("participant",{body:{action:"load",token}});
         if(error) throw error; if(data.error) throw new Error(data.error);
-        setEvent(data.event); setValues({...data.participant,email:"",answers:data.participant.answers||{}});
+        setEvent(data.event); setValues({...data.participant,answers:data.participant.answers||{}});
       } else {
         const {data,error} = await supabase.functions.invoke("participant",{body:{action:"event",slug}});
         if(error) throw error; if(data.error) throw new Error(data.error); setEvent(data.event);
@@ -189,7 +189,7 @@ function PublicSignup({slug,token,onBack}) {
     e.preventDefault(); setSending(true); setError("");
     try {
       const body = token ? {action:"update",token,name:values.name,quantity:Number(values.quantity),answers:values.answers} :
-        {action:"create",slug,name:values.name,quantity:Number(values.quantity),answers:values.answers,email:values.email.trim()||null};
+        {action:"create",slug,name:values.name,quantity:Number(values.quantity),answers:values.answers};
       const {data,error} = await supabase.functions.invoke("participant",{body});
       if(error) throw error; if(data.error) throw new Error(data.error);
       setResult(data); if(data.token) window.history.replaceState({}, "", `${window.location.pathname}?edit=${encodeURIComponent(data.token)}`);
@@ -199,7 +199,7 @@ function PublicSignup({slug,token,onBack}) {
   if(busy) return <main className="center-page"><div className="spinner"/></main>;
   if(error && !event) return <main className="center-page"><section className="panel narrow"><Notice kind="error">{error}</Notice><button className="secondary" onClick={onBack}>Zur Startseite</button></section></main>;
   if(result) return <main className="center-page"><section className="panel narrow success-panel"><div className="success-icon"><CheckCircle2/></div><p className="eyebrow">{token?"ÄNDERUNG GESPEICHERT":"ANMELDUNG ERFOLGREICH"}</p><h1>{token?"Deine Angaben wurden aktualisiert.":"Vielen Dank für deine Anmeldung!"}</h1>
-    {result.emailSent ? <p className="muted">Du erhältst eine E-Mail mit deinen Angaben und deinem persönlichen Änderungslink.</p> : <><p className="muted">{result.emailProvided ? "Der E-Mail-Versand war nicht erfolgreich. Bitte kopiere deinen Änderungslink und bewahre ihn auf." : "Bewahre diesen persönlichen Änderungslink auf, um deine Angaben später zu korrigieren."}</p><div className="token-link"><code>{result.editUrl || (window.location.href)}</code><button className="secondary" onClick={()=>navigator.clipboard.writeText(result.editUrl || window.location.href)}><Copy size={16}/> Kopieren</button></div></>}
+    <p className="muted">Bewahre diesen persönlichen Änderungslink auf, um deine Angaben später zu korrigieren.</p><div className="token-link"><code>{result.editUrl || window.location.href}</code><button className="secondary" onClick={()=>navigator.clipboard.writeText(result.editUrl || window.location.href)}><Copy size={16}/> Kopieren</button></div>
     <button className="secondary full" onClick={()=>window.location.href=getBaseUrl()}>Fertig</button>
   </section></main>;
   return <main className="public-page"><section className="public-card">
@@ -214,7 +214,7 @@ function PublicSignup({slug,token,onBack}) {
         f.type==="number" ? <input type="number" min={f.min??0} max={f.max??999} required={!!f.required} value={values.answers?.[f.id]??""} onChange={e=>setAnswer(f.id,e.target.value)}/> :
         <input type="text" maxLength="500" required={!!f.required} value={values.answers?.[f.id]??""} onChange={e=>setAnswer(f.id,e.target.value)}/>}
       </Field>)}
-      {!token && <Field label="E-Mail-Adresse (optional)" hint="Nur für die Bestätigung und den Änderungslink. Wird nicht in der Teilnehmerdatenbank gespeichert."><input type="email" autoComplete="email" value={values.email||""} onChange={e=>setValues(v=>({...v,email:e.target.value}))} placeholder="name@beispiel.de"/></Field>}
+
       {error && <Notice kind="error">{error}</Notice>}
       <button className="primary full" disabled={sending}>{sending?"Wird gespeichert …":token?"Änderungen speichern":"Verbindlich anmelden"}</button>
       <p className="privacy-note">Keine Registrierung erforderlich. Deine Angaben werden nur für diese Veranstaltung verwendet.</p>

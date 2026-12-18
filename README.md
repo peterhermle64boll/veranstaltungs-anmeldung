@@ -8,7 +8,6 @@ Responsive Web-App zur Verwaltung von Veranstaltungen und Teilnehmeranmeldungen.
 - Veranstaltungen anlegen, bearbeiten, öffnen/schließen und löschen.
 - Eingabefelder pro Veranstaltung konfigurieren: Freitext, Zahl oder Auswahlfeld.
 - Ein gemeinsamer Einladungslink pro Veranstaltung.
-- Teilnehmer ohne Konto anmelden lassen; optionale E-Mail nur für Bestätigung und Änderungslink.
 - E-Mail-Adresse wird von der Edge Function nicht in die Teilnehmerdatenbank geschrieben.
 - Zufälliger Bearbeitungstoken; in der Datenbank wird ausschließlich dessen SHA-256-Hash gespeichert.
 - Teilnehmer können über den persönlichen Link ihre Angaben bearbeiten.
@@ -26,8 +25,6 @@ Responsive Web-App zur Verwaltung von Veranstaltungen und Teilnehmeranmeldungen.
    - `SUPABASE_SERVICE_ROLE_KEY` (niemals im Frontend verwenden!)
    - `PUBLIC_APP_URL` (vollständige GitHub-Pages-URL, z. B. `https://BENUTZER.github.io/REPOSITORY/`)
    - `ALLOWED_ORIGIN` (GitHub-Pages-Origin, z. B. `https://BENUTZER.github.io`)
-   - `RESEND_API_KEY` (optional)
-   - `EMAIL_FROM` (optional; Absenderdomain muss bei Resend verifiziert sein)
 
 ## 2. Edge Function veröffentlichen
 
@@ -42,8 +39,6 @@ supabase secrets set ALLOWED_ORIGIN=https://BENUTZER.github.io
 supabase secrets set RESEND_API_KEY=re_xxxxxxxxx
 supabase secrets set EMAIL_FROM="Veranstaltung <anmeldung@deine-domain.de>"
 ```
-
-`RESEND_API_KEY` und `EMAIL_FROM` nur setzen, wenn E-Mail-Versand gewünscht ist. Ohne E-Mail-Dienst funktioniert die Anmeldung weiterhin; der Änderungslink wird nach dem Absenden direkt angezeigt.
 
 ## 3. GitHub Pages konfigurieren
 
@@ -70,7 +65,6 @@ npm run dev
 
 - Der Supabase Service-Role-Key gehört ausschließlich in Supabase Edge Function Secrets. Niemals in GitHub Pages, `.env` mit `VITE_`-Präfix oder Quellcode eintragen.
 - Der öffentliche Client hat keinen direkten Datenbankzugriff auf Teilnehmer. Teilnehmerzugriffe laufen über die Edge Function.
-- E-Mail-Adressen werden nur im Arbeitsspeicher der Edge Function für den Versand verarbeitet und nicht in die Teilnehmer-Tabelle geschrieben. Der externe Versanddienst verarbeitet die Adresse und kann sie gemäß seinen eigenen Protokoll- und Aufbewahrungsregeln speichern.
 - Wer den Änderungslink besitzt, kann die zugehörige Anmeldung bearbeiten. Der Link ist daher wie ein Passwort zu behandeln.
 - Ein verloren gegangener Änderungslink kann nicht automatisch einer Person zugeordnet werden. Admins können den Datensatz bearbeiten; ein sicherer Token-Neuausstellungs-Workflow kann als nächste Erweiterung ergänzt werden.
 - Für den produktiven Einsatz Datenschutzinformation, Aufbewahrungsfristen, Auftragsverarbeitung und Impressum prüfen.
